@@ -1,0 +1,10 @@
+{
+  "description": "A live preview for checking an app’s entry point, assets, and deployment readiness, helping developers verify setup and diagnose preview issues.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
