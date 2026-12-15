@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+
+cd tender-amendment-engine
+exec .venv/bin/python -m streamlit run streamlit_app.py \
+  --server.address 0.0.0.0 --server.port "${PORT:?PORT is required}" --server.headless true
