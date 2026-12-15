@@ -4,7 +4,7 @@ import { ApiError, analyzeAmendment, getChecklist, getReport, ingestTender, save
 import { ResultsScreen } from './components/ResultsScreen'
 import { TopBar } from './components/TopBar'
 import { UploadScreen, type FriendlyError, type Progress } from './components/UploadScreen'
-import type { AmendmentImpact, ChecklistItem } from './types'
+import type { AmendmentImpact, AuditTrailEntry, ChecklistItem } from './types'
 import { useApiHealth } from './useApiHealth'
 
 interface Results {
@@ -116,9 +116,39 @@ export default function App() {
 
   async function markDone(itemId: string) {
     if (!results) return
-    const next = results.checklist.map((item) =>
-      item.item_id === itemId ? { ...item, status: 'VERIFIED' as const, needs_human_review: false } : item,
-    )
+    const now = new Date().toISOString()
+    const next = results.checklist.map((item) => {
+      if (item.item_id !== itemId) return item
+      const prevAction = item.audit_trail.at(-1)?.action_required || item.description
+      const signoffEntry: AuditTrailEntry = {
+        timestamp: now,
+        amendment_id: 'HUMAN-SIGNOFF',
+        change_type: 'CLARIFIED',
+        previous_status: item.status,
+        new_status: 'VERIFIED',
+        delta_summary: 'Reviewed and marked verified after addressing corrigendum changes.',
+        action_required: prevAction,
+        confidence_score: 1.0,
+        needs_human_review: false,
+        review_reason: null,
+        original_clause_ref: {
+          clause_id: item.linked_clause_ids[0] ?? 'MANUAL',
+          page_number: 1,
+          excerpt: item.description.slice(0, 200),
+        },
+        amendment_ref: {
+          amendment_id: 'HUMAN-SIGNOFF',
+          page_number: 1,
+          excerpt: 'Signed off in Tender Amendment Checker.',
+        },
+      }
+      return {
+        ...item,
+        status: 'VERIFIED' as const,
+        needs_human_review: false,
+        audit_trail: [...item.audit_trail, signoffEntry],
+      }
+    })
     const saved = await saveChecklist(results.tenderId, next)
     setResults((current) => (current && current.tenderId === results.tenderId ? { ...current, checklist: saved } : current))
   }
