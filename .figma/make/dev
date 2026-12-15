@@ -1,6 +1,16 @@
-#!/bin/sh
-set -eu
+#!/usr/bin/env bash
+set -euo pipefail
 
+# FastAPI backend on 127.0.0.1:8000; the Vite frontend serves $PORT and proxies /api to it.
 cd tender-amendment-engine
-exec .venv/bin/python -m streamlit run streamlit_app.py \
-  --server.address 0.0.0.0 --server.port "${PORT:?PORT is required}" --server.headless true
+
+# Keep preview data out of the tracked data/tender_engine.db.
+export TENDER_DB_PATH="${TENDER_DB_PATH:-$HOME/.local/share/tender-amendment-checker/tender_engine.db}"
+
+trap 'kill 0' INT TERM EXIT
+
+.venv/bin/python -m uvicorn api:app --host 127.0.0.1 --port 8000 &
+(cd frontend && exec npm exec -- vite --port "${PORT:?PORT is required}" --strictPort --host) &
+
+# Stop both processes if either one exits.
+wait -n

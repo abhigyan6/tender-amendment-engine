@@ -2,7 +2,12 @@
 set -eu
 
 cd tender-amendment-engine
-python3 -m venv .venv
-# The documented app runs its embedding model on CPU.
+if [ ! -x .venv/bin/python ]; then
+  python3 -m venv .venv
+fi
+# CPU-only torch keeps the sentence-transformers install small.
 .venv/bin/python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
-exec .venv/bin/python -m pip install -r requirements_cloud.txt
+.venv/bin/python -m pip install -r requirements.txt
+
+cd frontend
+exec npm ci --no-audit --no-fund

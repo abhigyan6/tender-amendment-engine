@@ -1,3 +1,9 @@
 {
-  "installOn": ["tender-amendment-engine/requirements_cloud.txt"]
+  "installOn": [
+    "tender-amendment-engine/requirements.txt",
+    "tender-amendment-engine/frontend/package.json",
+    "tender-amendment-engine/frontend/package-lock.json"
+  ],
+  // Vite hot-reloads the frontend; the backend is restarted when its Python files change.
+  "restartOn": ["tender-amendment-engine/api.py", "tender-amendment-engine/core/**/*.py"]
 }
