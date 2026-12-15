@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/types.ts","./src/api/client.ts","./src/components/checklistauditview.tsx","./src/components/clauseexplorerview.tsx","./src/components/executivereportview.tsx","./src/components/impactdiffview.tsx","./src/components/ingestionworkspace.tsx","./src/components/statusbadges.tsx"],"version":"5.8.3"}
