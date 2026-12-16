@@ -1,6 +1,6 @@
 import { CircleAlert, CircleCheck, CircleDashed, Info, Minus, PencilLine, Plus } from 'lucide-react'
-import type { ChangeType, ChecklistStatus } from '../types'
-import { CHANGE_LABEL, STATUS_LABEL } from '../lib/display'
+import type { ChangeType, ChecklistItem, ChecklistStatus } from '../types'
+import { CHANGE_LABEL, STATUS_LABEL, isReviewed, needsAttention } from '../lib/display'
 
 const CHANGE_ICON = { MODIFIED: PencilLine, ADDED: Plus, DELETED: Minus, CLARIFIED: Info } satisfies Record<
   ChangeType,
@@ -23,7 +23,11 @@ const STATUS_STYLE: Record<ChecklistStatus, { className: string; Icon: typeof Ci
   VERIFIED: { className: 'bg-emerald-50 text-emerald-700 ring-emerald-200', Icon: CircleCheck },
 }
 
-export function StatusPill({ status, size = 'md' }: { status: ChecklistStatus; size?: 'sm' | 'md' }) {
+export function StatusPill({ item, size = 'md' }: { item: ChecklistItem; size?: 'sm' | 'md' }) {
+  const status = item.needs_human_review ? 'NEEDS_REREVIEW' : item.status
+  if (!needsAttention(item) && !isReviewed(item)) {
+    return <span className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">No review requested</span>
+  }
   const { className, Icon } = STATUS_STYLE[status]
   return (
     <span
@@ -32,7 +36,7 @@ export function StatusPill({ status, size = 'md' }: { status: ChecklistStatus; s
       }`}
     >
       <Icon className={size === 'sm' ? 'size-3' : 'size-3.5'} aria-hidden />
-      {STATUS_LABEL[status]}
+      {isReviewed(item) ? 'Reviewed' : STATUS_LABEL[status]}
     </span>
   )
 }

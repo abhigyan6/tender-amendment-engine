@@ -8,8 +8,8 @@ export const CHANGE_LABEL: Record<ChangeType, string> = {
 }
 
 export const STATUS_LABEL: Record<ChecklistStatus, string> = {
-  NEEDS_REREVIEW: 'Needs Re-Review',
-  PENDING: 'Not Checked',
+  NEEDS_REREVIEW: 'Needs review',
+  PENDING: 'Not checked',
   VERIFIED: 'Verified',
 }
 
@@ -24,7 +24,7 @@ export function sortChecklist(items: ChecklistItem[]): ChecklistItem[] {
 }
 
 export function needsAttention(item: ChecklistItem): boolean {
-  return item.status !== 'VERIFIED'
+  return item.status !== 'VERIFIED' || item.needs_human_review
 }
 
 /** "4.2" -> "Clause 4.2"; labels that already read naturally are kept as-is. */
@@ -48,4 +48,8 @@ export function formatTimestamp(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
   return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+}
+
+export function isReviewed(item: ChecklistItem): boolean {
+  return !needsAttention(item) && item.audit_trail.at(-1)?.amendment_id === 'HUMAN-SIGNOFF'
 }

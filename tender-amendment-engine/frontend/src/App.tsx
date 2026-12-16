@@ -1,16 +1,18 @@
 import { LoaderCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError, analyzeAmendment, getChecklist, getReport, ingestTender, saveChecklist } from './api'
+import { Footer } from './components/Footer'
 import { ResultsScreen } from './components/ResultsScreen'
 import { TopBar } from './components/TopBar'
 import { UploadScreen, type FriendlyError, type Progress } from './components/UploadScreen'
-import type { AmendmentImpact, AuditTrailEntry, ChecklistItem } from './types'
+import type { AmendmentImpact, AuditTrailEntry, ChecklistItem, TenderClause } from './types'
 import { useApiHealth } from './useApiHealth'
 
 interface Results {
   tenderId: string
   tenderName: string
   corrigendumName: string | null
+  clauses: TenderClause[]
   impacts: AmendmentImpact[]
   checklist: ChecklistItem[]
 }
@@ -57,11 +59,16 @@ export default function App() {
   const [restoring, setRestoring] = useState(() => readSession() !== null)
   const [progress, setProgress] = useState<Progress | null>(null)
   const [error, setError] = useState<FriendlyError | null>(null)
+  const [restoreFailed, setRestoreFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const runId = useRef(0)
 
   useEffect(() => {
     const saved = readSession()
-    if (!saved) return
+    if (!saved) {
+      setRestoring(false)
+      return
+    }
     const controller = new AbortController()
     Promise.all([getReport(saved.tenderId, controller.signal), getChecklist(saved.tenderId, controller.signal)])
       .then(([report, state]) => {
@@ -69,18 +76,19 @@ export default function App() {
           tenderId: saved.tenderId,
           tenderName: state.filename,
           corrigendumName: saved.corrigendumName,
+          clauses: state.clauses,
           impacts: report.impacts,
           checklist: state.checklist,
         })
       })
       .catch(() => {
-        if (!controller.signal.aborted) localStorage.removeItem(SESSION_KEY)
+        if (!controller.signal.aborted) setRestoreFailed(true)
       })
       .finally(() => {
         if (!controller.signal.aborted) setRestoring(false)
       })
     return () => controller.abort()
-  }, [])
+  }, [attempt])
 
   async function compare(getFiles: () => Promise<[File, File]>) {
     const id = ++runId.current
@@ -95,14 +103,19 @@ export default function App() {
       setProgress('comparing')
       const analysis = await analyzeAmendment(tender.tender_id, corrigendumFile)
       if (id !== runId.current) return
-      localStorage.setItem(
-        SESSION_KEY,
-        JSON.stringify({ tenderId: tender.tender_id, corrigendumName: analysis.filename } satisfies SavedSession),
-      )
+      try {
+        localStorage.setItem(
+          SESSION_KEY,
+          JSON.stringify({ tenderId: tender.tender_id, corrigendumName: analysis.filename } satisfies SavedSession),
+        )
+      } catch {
+        // Storage restrictions should not prevent viewing a successful comparison.
+      }
       setResults({
         tenderId: tender.tender_id,
         tenderName: tender.filename,
         corrigendumName: analysis.filename,
+        clauses: tender.clauses,
         impacts: analysis.impacts,
         checklist: analysis.updated_checklist,
       })
@@ -119,7 +132,8 @@ export default function App() {
     const now = new Date().toISOString()
     const next = results.checklist.map((item) => {
       if (item.item_id !== itemId) return item
-      const prevAction = item.audit_trail.at(-1)?.action_required || item.description
+      const previous = item.audit_trail.at(-1)
+      const clause = results.clauses.find((entry) => entry.clause_id === item.linked_clause_ids[0])
       const signoffEntry: AuditTrailEntry = {
         timestamp: now,
         amendment_id: 'HUMAN-SIGNOFF',
@@ -127,18 +141,18 @@ export default function App() {
         previous_status: item.status,
         new_status: 'VERIFIED',
         delta_summary: 'Reviewed and marked verified after addressing corrigendum changes.',
-        action_required: prevAction,
+        action_required: previous?.action_required || item.description,
         confidence_score: 1.0,
         needs_human_review: false,
         review_reason: null,
-        original_clause_ref: {
+        original_clause_ref: previous?.original_clause_ref ?? {
           clause_id: item.linked_clause_ids[0] ?? 'MANUAL',
-          page_number: 1,
+          page_number: clause?.page_number ?? 0,
           excerpt: item.description.slice(0, 200),
         },
         amendment_ref: {
           amendment_id: 'HUMAN-SIGNOFF',
-          page_number: 1,
+          page_number: previous?.amendment_ref.page_number ?? 0,
           excerpt: 'Signed off in Tender Amendment Checker.',
         },
       }
@@ -150,12 +164,19 @@ export default function App() {
       }
     })
     const saved = await saveChecklist(results.tenderId, next)
-    setResults((current) => (current && current.tenderId === results.tenderId ? { ...current, checklist: saved } : current))
+    setResults((current) =>
+      current && current.tenderId === results.tenderId ? { ...current, checklist: saved } : current,
+    )
   }
 
   function reset() {
     runId.current++
-    localStorage.removeItem(SESSION_KEY)
+    setRestoreFailed(false)
+    try {
+      localStorage.removeItem(SESSION_KEY)
+    } catch {
+      // The current tab can still start over without persistent storage.
+    }
     setResults(null)
     setProgress(null)
     setError(null)
@@ -163,15 +184,37 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-dvh">
+    <div className="flex min-h-dvh flex-col">
       <TopBar health={health} onReset={results ? reset : undefined} />
       {restoring ? (
         <div className="flex justify-center pt-24 text-slate-400" role="status" aria-label="Loading your results">
           <LoaderCircle className="size-6 animate-spin" aria-hidden />
         </div>
+      ) : restoreFailed ? (
+        <main className="mx-auto max-w-xl p-8">
+          <h1 className="text-xl font-semibold">Couldn’t reopen your comparison</h1>
+          <p role="alert" className="my-4 text-slate-600">
+            Check the connection and try again, or start a new tender.
+          </p>
+          <button
+            className="rounded-lg bg-teal-700 px-4 py-2 text-white"
+            onClick={() => {
+              setRestoreFailed(false)
+              setRestoring(true)
+              setAttempt(attempt + 1)
+            }}
+          >
+            Retry
+          </button>
+          <button className="ml-4 text-teal-700" onClick={reset}>
+            New tender
+          </button>
+        </main>
       ) : results ? (
         <ResultsScreen
           key={results.tenderId}
+          tenderId={results.tenderId}
+          clauses={results.clauses}
           tenderName={results.tenderName}
           corrigendumName={results.corrigendumName}
           impacts={results.impacts}
@@ -189,6 +232,7 @@ export default function App() {
           }
         />
       )}
+      <Footer />
     </div>
   )
 }

@@ -1,12 +1,29 @@
 @import 'tailwindcss';
 
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('/fonts/ibm-plex-sans.woff2') format('woff2');
+  font-weight: 100 700;
+  font-display: swap;
+}
+
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-slate-50: #f6f8f6;
+  --color-slate-100: #edf1ee;
+  --color-slate-200: #dce4df;
+  --color-slate-300: #b7c8bf;
+  --color-slate-500: #60726c;
+  --color-slate-600: #4e615b;
+  --color-slate-700: #354d46;
+  --color-slate-800: #243e36;
+  --color-slate-900: #142e28;
+  --color-teal-800: #10594f;
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 @layer base {
   html {
-    background-color: #f8fafc;
+    background-color: var(--color-slate-50);
     color: var(--color-slate-900);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -21,10 +38,10 @@
 @keyframes focus-flash {
   0%,
   60% {
-    box-shadow: 0 0 0 3px rgb(37 99 235 / 0.45);
+    box-shadow: 0 0 0 3px rgb(15 118 110 / 0.45);
   }
   100% {
-    box-shadow: 0 0 0 3px rgb(37 99 235 / 0);
+    box-shadow: 0 0 0 3px rgb(15 118 110 / 0);
   }
 }
 
@@ -35,6 +52,155 @@
 @media (prefers-reduced-motion: reduce) {
   .focus-flash {
     animation: none;
-    box-shadow: 0 0 0 3px rgb(37 99 235 / 0.45);
+    box-shadow: 0 0 0 3px rgb(15 118 110 / 0.45);
+  }
+}
+
+@layer base {
+  body {
+    background:
+      radial-gradient(ellipse at 50% 32%, #fff 5%, transparent 72%),
+      linear-gradient(90deg, #1e604207 1px, transparent 1px) center / 42px 42px,
+      linear-gradient(#1e604207 1px, transparent 1px) center / 42px 42px,
+      linear-gradient(155deg, #e5f1eb, #f9f9f4 55%, #eaf2ed);
+    background-attachment: fixed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-teal-700);
+    outline-offset: 4px;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+  progress {
+    border: 0;
+    border-radius: 1rem;
+    overflow: hidden;
+  }
+  progress::-webkit-progress-bar {
+    background: var(--color-slate-200);
+  }
+  progress::-webkit-progress-value {
+    background: var(--color-teal-700);
+  }
+}
+
+.display-title {
+  font-size: clamp(1.75rem, 4vw, 2.375rem);
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+table, time {
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace {
+  border: 1px solid #183b3020;
+  box-shadow:
+    0 2px 4px #17382c06,
+    0 16px 50px -22px #17382c29;
+}
+
+.primary {
+  background: var(--color-teal-800);
+  color: white;
+  box-shadow:
+    inset 0 1px 0 #ffffff26,
+    0 2px 4px #17382c18;
+  transition:
+    background 150ms,
+    box-shadow 150ms;
+}
+
+.primary:hover:enabled {
+  background: #083f38;
+}
+.primary:disabled {
+  background: #dfe9e4;
+  color: #526960;
+  box-shadow: none;
+}
+
+.drop-area {
+  min-height: clamp(10.5rem, 24vh, 13.5rem);
+}
+
+.paper {
+  position: relative;
+  width: 48px;
+  height: 60px;
+  margin: 8px 0 10px;
+  border: 1px solid #c4d3cc;
+  border-radius: 7px;
+  background: linear-gradient(145deg, white 60%, #edf3f0);
+  box-shadow:
+    0 6px 10px #18463012,
+    0 2px 2px #1846300d;
+  transform: rotate(5deg);
+  isolation: isolate;
+}
+
+.paper::before {
+  content: '';
+  position: absolute;
+  inset: -4px 6px 3px -7px;
+  border: 1px solid #bccfc5;
+  border-radius: inherit;
+  background: #e2ebe6;
+  transform: rotate(-14deg);
+  z-index: -1;
+}
+
+.paper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  box-shadow: 0 0 0 1px #c4d3cc;
+  z-index: -1;
+}
+
+.paper-lines {
+  position: absolute;
+  inset: 12px 9px auto;
+  height: 3px;
+  border-radius: 4px;
+  background: #5b8479;
+  box-shadow:
+    0 10px #c9d8d1,
+    0 17px #c9d8d1,
+    0 24px #c9d8d1,
+    0 31px #c9d8d1;
+}
+
+.amended .paper-lines {
+  box-shadow:
+    0 10px #c9d8d1,
+    0 17px 0 1px #86dac0,
+    0 24px #c9d8d1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .paper {
+    transition: transform 200ms ease-out;
+  }
+  .drop-area:hover .paper {
+    transform: translateY(-4px) rotate(0);
+  }
+}
+
+@media (max-width: 639px) {
+  .drop-area {
+    min-height: 8rem;
+  }
+  .paper {
+    zoom: 0.75;
+    margin-block: 4px;
   }
 }

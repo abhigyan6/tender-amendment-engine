@@ -1,11 +1,10 @@
-import { FileText, UploadCloud, X } from 'lucide-react'
+import { Check, FileText, PenLine, X } from 'lucide-react'
 import { useId, useState, type DragEvent } from 'react'
 import { formatBytes } from '../lib/display'
 
 interface FileDropProps {
-  step: number
+  amendment?: boolean
   title: string
-  hint: string
   file: File | null
   disabled?: boolean
   onChange: (file: File | null) => void
@@ -15,7 +14,7 @@ function isPdf(file: File) {
   return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
 }
 
-export function FileDrop({ step, title, hint, file, disabled, onChange }: FileDropProps) {
+export function FileDrop({ amendment, title, file, disabled, onChange }: FileDropProps) {
   const inputId = useId()
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -37,23 +36,24 @@ export function FileDrop({ step, title, hint, file, disabled, onChange }: FileDr
   }
 
   return (
-    <div>
-      <div className="mb-2.5 flex items-center gap-2.5">
-        <span
-          className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-            file ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
-          }`}
-        >
-          {step}
-        </span>
-        <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+    <div className="min-w-0">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="font-semibold tracking-tight">{title}</h2>
+        {file ? (
+          <span className="flex items-center gap-1 text-xs font-medium text-teal-800">
+            <Check className="size-4" aria-hidden /> Added
+          </span>
+        ) : (
+          <span className="text-xs font-medium text-slate-500">PDF</span>
+        )}
       </div>
 
       <input
         id={inputId}
         type="file"
         accept="application/pdf,.pdf"
-        className="sr-only"
+        className="peer sr-only"
+        aria-label={file ? `Replace ${title}` : `Upload ${title}`}
         disabled={disabled}
         onChange={(event) => {
           accept(event.target.files?.[0])
@@ -62,17 +62,17 @@ export function FileDrop({ step, title, hint, file, disabled, onChange }: FileDr
       />
 
       {file ? (
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+        <div className="drop-area relative flex flex-col items-center justify-center gap-2 rounded-2xl border border-teal-200 bg-teal-50/50 px-6 text-center peer-focus-visible:ring-2 peer-focus-visible:ring-teal-700">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-600">
             <FileText className="size-5" aria-hidden />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="w-full min-w-0">
             <p className="truncate text-sm font-medium text-slate-900">{file.name}</p>
             <p className="text-xs text-slate-500">{formatBytes(file.size)}</p>
           </div>
           <label
             htmlFor={inputId}
-            className={`rounded-lg px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 ${
+            className={`rounded-lg px-2.5 py-1.5 text-xs font-medium text-teal-700 hover:bg-teal-50 ${
               disabled ? 'pointer-events-none opacity-50' : 'cursor-pointer'
             }`}
           >
@@ -80,10 +80,13 @@ export function FileDrop({ step, title, hint, file, disabled, onChange }: FileDr
           </label>
           <button
             type="button"
-            onClick={() => onChange(null)}
+            onClick={() => {
+              setError(null)
+              onChange(null)
+            }}
             disabled={disabled}
             aria-label={`Remove ${file.name}`}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+            className="absolute top-2 right-2 rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
           >
             <X className="size-4" aria-hidden />
           </button>
@@ -97,15 +100,22 @@ export function FileDrop({ step, title, hint, file, disabled, onChange }: FileDr
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
-          className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-7 text-center transition-colors ${
-            dragging ? 'border-blue-500 bg-blue-50/60' : 'border-slate-200 bg-slate-50/60 hover:border-slate-300 hover:bg-slate-50'
+          className={`drop-area group flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed px-3 text-center transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-teal-700 ${
+            dragging
+              ? 'border-teal-700 bg-teal-50'
+              : 'border-slate-300 bg-slate-50 hover:border-teal-600 hover:bg-teal-50/60'
           } ${disabled ? 'pointer-events-none opacity-60' : 'cursor-pointer'}`}
         >
-          <UploadCloud className={`size-6 ${dragging ? 'text-blue-600' : 'text-slate-400'}`} aria-hidden />
-          <span className="text-sm text-slate-700">
-            <span className="font-semibold text-blue-700">Choose a PDF</span> or drag it here
+          <span className={`paper ${amendment ? 'amended' : ''}`} aria-hidden>
+            <span className="paper-lines" />
+            {amendment && <PenLine className="absolute -right-3 bottom-0 size-6 fill-white text-teal-800" />}
           </span>
-          <span className="text-xs text-slate-500">{hint}</span>
+          <span className="text-sm text-slate-600">
+            <span className="font-semibold text-teal-800 underline decoration-teal-700/30 underline-offset-4">
+              Choose a PDF
+            </span>{' '}
+            or drop it here
+          </span>
         </label>
       )}
 

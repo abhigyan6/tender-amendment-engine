@@ -1,4 +1,4 @@
-import { ArrowRight, CircleAlert, CircleCheck, FlaskConical, LoaderCircle } from 'lucide-react'
+import { ArrowRight, CircleAlert, CircleCheck, CirclePlay, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 import { FileDrop } from './FileDrop'
 
@@ -33,7 +33,7 @@ function ProgressPanel({ progress }: { progress: Progress }) {
             {done ? (
               <CircleCheck className="size-5 text-emerald-600" aria-hidden />
             ) : active ? (
-              <LoaderCircle className="size-5 animate-spin text-blue-600" aria-hidden />
+              <LoaderCircle className="size-5 animate-spin text-teal-600" aria-hidden />
             ) : (
               <span className="size-5 rounded-full border-2 border-slate-200" aria-hidden />
             )}
@@ -55,38 +55,34 @@ export function UploadScreen({ progress, error, offline, onCompare, onTrySample 
   const ready = tender !== null && corrigendum !== null
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pt-10 pb-16 sm:pt-16">
-      <div className="mb-8 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight text-balance text-slate-900 sm:text-3xl">
-          See what a corrigendum changed
-        </h1>
-        <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-pretty text-slate-600">
-          Upload the original tender and its corrigendum. We’ll list every change and the checklist items you need to
-          re-check.
+    <main className="mx-auto w-full my-auto max-w-4xl px-4 py-9 sm:px-8 sm:py-14">
+      <div className="mb-6">
+        <h1 className="display-title">Compare tender documents</h1>
+        <p className="mt-2 text-[15px] leading-relaxed text-pretty text-slate-600 sm:text-base">
+          Upload the original tender and its corrigendum to review changes clause by clause.
         </p>
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgb(15_23_42/0.04)]">
-        <div className="space-y-6 p-5 sm:p-7">
+      <section className="workspace rounded-3xl bg-white p-4 sm:p-7">
+        <div className="grid gap-5 sm:grid-cols-2 sm:gap-6">
           <FileDrop
-            step={1}
-            title="Upload the base tender"
-            hint="The original tender document (PDF)"
+            title="Original tender"
+
             file={tender}
             disabled={busy}
             onChange={setTender}
           />
           <FileDrop
-            step={2}
-            title="Upload the corrigendum"
-            hint="The amendment or corrigendum (PDF)"
+            amendment
+            title="Corrigendum"
+
             file={corrigendum}
             disabled={busy}
             onChange={setCorrigendum}
           />
         </div>
 
-        <div className="border-t border-slate-200 p-5 sm:p-7">
+        <div className="mt-5 sm:mt-7">
           {error && !busy && (
             <div role="alert" className="mb-5 flex gap-3 rounded-lg border border-red-200 bg-red-50 p-3.5">
               <CircleAlert className="mt-0.5 size-4 shrink-0 text-red-600" aria-hidden />
@@ -106,38 +102,32 @@ export function UploadScreen({ progress, error, offline, onCompare, onTrySample 
           {busy ? (
             <ProgressPanel progress={progress} />
           ) : (
-            <div className="space-y-3">
-              <button
-                type="button"
-                disabled={!ready}
-                onClick={() => tender && corrigendum && onCompare(tender, corrigendum)}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 text-[15px] font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none"
-              >
-                Compare &amp; Find Changes
-                <ArrowRight className="size-4" aria-hidden />
-              </button>
-              {!ready && (
-                <p className="text-center text-xs text-slate-500">Add both PDFs to start the comparison.</p>
-              )}
-
-              <div className="flex items-center gap-3 py-1 text-xs text-slate-400" aria-hidden>
-                <span className="h-px flex-1 bg-slate-200" />
-                or
-                <span className="h-px flex-1 bg-slate-200" />
-              </div>
-
-              <button
-                type="button"
-                onClick={onTrySample}
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-[15px] font-medium text-slate-800 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-              >
-                <FlaskConical className="size-4 text-blue-600" aria-hidden />
-                Try with Sample RRECL Tender
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled={!ready || offline}
+              onClick={() => tender && corrigendum && onCompare(tender, corrigendum)}
+              className="primary flex min-h-13 w-full items-center justify-center gap-3 rounded-xl text-[15px] font-semibold"
+            >
+              Compare documents
+              <ArrowRight className="size-4" aria-hidden />
+            </button>
           )}
         </div>
       </section>
+      {!busy && (
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-2 text-sm text-slate-600">
+          <span>No PDFs handy?</span>
+          <button
+            type="button"
+            disabled={offline}
+            onClick={onTrySample}
+            className="inline-flex items-center gap-1.5 rounded-md py-2 font-semibold text-teal-800 hover:underline underline-offset-4 disabled:opacity-50"
+          >
+            <CirclePlay className="size-4" aria-hidden />
+            Try the sample tender
+          </button>
+        </div>
+      )}
     </main>
   )
 }

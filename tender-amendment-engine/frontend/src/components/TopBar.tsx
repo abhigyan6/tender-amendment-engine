@@ -11,19 +11,21 @@ export function TopBar({ health, onReset }: { health: HealthState; onReset?: () 
   const { dot, label } = HEALTH[health]
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4 sm:px-6">
-        <span className="flex size-8 items-center justify-center rounded-lg bg-blue-600 text-white">
-          <FileCheck2 className="size-[18px]" aria-hidden />
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-teal-800 shadow-sm text-white">
+          <FileCheck2 className="size-5" aria-hidden />
         </span>
-        <span className="truncate text-[15px] font-semibold tracking-tight text-slate-900">Tender Amendment Checker</span>
+        <span className="text-sm leading-tight sm:text-base font-semibold tracking-tight text-slate-900">
+          Tender Amendment Checker
+        </span>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
           <span
-            className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600"
+            className="inline-flex items-center gap-2 py-1 text-xs font-medium text-slate-600"
             title={health === 'offline' ? 'The checking service is not reachable' : undefined}
           >
-            <span className={`size-2 rounded-full ${dot}`} aria-hidden />
-            <span>{label}</span>
+            <span className={`size-2 rounded-full ring-4 ring-slate-100 ${dot}`} aria-hidden />
+            <span className="max-sm:sr-only">{label}</span>
           </span>
           {onReset && (
             <button
